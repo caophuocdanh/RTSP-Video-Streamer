@@ -1,0 +1,10 @@
+/target
+/dist
+/bin
+*.mp4
+*.mkv
+*.avi
+*.mov
+*.crt
+*.key
+*.log
