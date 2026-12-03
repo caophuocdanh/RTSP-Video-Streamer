@@ -1,5 +1,6 @@
 param(
-    [switch]$SkipBuild
+    [switch]$SkipBuild,
+    [switch]$NoZip
 )
 
 $ErrorActionPreference = "Stop"
@@ -22,10 +23,12 @@ if (-not $SkipBuild) {
 New-Item -ItemType Directory -Force -Path $DistBin | Out-Null
 
 $ExeSrc = Join-Path $Root "target\release\rtsp-streamer.exe"
-if (-not (Test-Path $ExeSrc)) {
+$DistExe = Join-Path $Dist "rtsp-streamer.exe"
+if (Test-Path $ExeSrc) {
+    Copy-Item $ExeSrc $DistExe -Force
+} elseif (-not ($SkipBuild -and (Test-Path $DistExe))) {
     throw "Missing $ExeSrc. Run without -SkipBuild first."
 }
-Copy-Item $ExeSrc (Join-Path $Dist "rtsp-streamer.exe") -Force
 
 $MtxSrc = Join-Path $Root "bin\mediamtx.exe"
 if (-not (Test-Path $MtxSrc)) {
@@ -70,3 +73,22 @@ if (Test-Path $ImagesSrc) {
 
 Write-Output "Portable package created at: $Dist"
 Get-ChildItem $Dist -Recurse -File | Select-Object FullName, Length
+
+if (-not $NoZip) {
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $ver = (Get-Item $DistExe).VersionInfo.ProductVersion
+    if (-not $ver) { $ver = (Get-Date).ToString("yy.MMdd.HHmm") }
+    $ReleasesDir = Join-Path $Root "releases"
+    New-Item -ItemType Directory -Force -Path $ReleasesDir | Out-Null
+    $ZipName = "rtsp-streamer-v$ver-windows-x64.zip"
+    $ZipPath = Join-Path $ReleasesDir $ZipName
+    if (Test-Path $ZipPath) { Remove-Item $ZipPath -Force }
+    [System.IO.Compression.ZipFile]::CreateFromDirectory(
+        $Dist,
+        $ZipPath,
+        [System.IO.Compression.CompressionLevel]::Optimal,
+        $false
+    )
+    Write-Output "Release zip created at: $ZipPath"
+    Get-Item $ZipPath | Select-Object FullName, Length
+}

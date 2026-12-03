@@ -1,6 +1,8 @@
 /target
 /dist
+/releases
 /bin
+*.zip
 *.mp4
 *.mkv
 *.avi
